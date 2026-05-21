@@ -1,0 +1,121 @@
+[[module.Error]]
+= Error
+
+Error values and inspection.
+
+The `Error` type is the argument to `throw`, parameter of `catch`.
+The `Error` type is opaque.
+
+[[type.Error]]
+== Error
+
+[source.no-repl,motoko,subs=+macros]
+----
+type Error = Prim.Types.Error
+----
+
+Error value resulting from  `async` computations
+
+[[type.ErrorCode]]
+== ErrorCode
+
+[source.no-repl,motoko,subs=+macros]
+----
+type ErrorCode = Prim.ErrorCode
+----
+
+Error code to classify different kinds of user and system errors:
+```motoko
+type ErrorCode = {
+  // Fatal error.
+  #system_fatal;
+  // Transient error.
+  #system_transient;
+  // Response unknown due to missed deadline.
+  #system_unknown;
+  // Destination invalid.
+  #destination_invalid;
+  // Explicit reject by canister code.
+  #canister_reject;
+  // Canister trapped.
+  #canister_error;
+  // Future error code (with unrecognized numeric code).
+  #future : Nat32;
+  // Error issuing inter-canister call
+  // (indicating destination queue full or freezing threshold crossed).
+  #call_error : { err_code :  Nat32 }
+};
+```
+
+[[reject]]
+== reject
+
+[source.no-repl,motoko,subs=+macros]
+----
+func reject(message : Text) : xref:#type.Error[Error]
+----
+
+Create an error from the message with the code `#canister_reject`.
+
+Example:
+```motoko
+import Error "mo:base/Error";
+
+Error.reject("Example error") // can be used as throw argument
+```
+
+[[code]]
+== code
+
+[source.no-repl,motoko,subs=+macros]
+----
+func code(error : xref:#type.Error[Error]) : xref:#type.ErrorCode[ErrorCode]
+----
+
+Returns the code of an error.
+
+Example:
+```motoko
+import Error "mo:base/Error";
+
+let error = Error.reject("Example error");
+Error.code(error) // #canister_reject
+```
+
+[[message]]
+== message
+
+[source.no-repl,motoko,subs=+macros]
+----
+func message(error : xref:#type.Error[Error]) : Text
+----
+
+Returns the message of an error.
+
+Example:
+```motoko
+import Error "mo:base/Error";
+
+let error = Error.reject("Example error");
+Error.message(error) // "Example error"
+```
+
+[[isRetryPossible]]
+== isRetryPossible
+
+[source.no-repl,motoko,subs=+macros]
+----
+func isRetryPossible(error : xref:#type.Error[Error]) : Bool
+----
+
+Returns whether retrying to send a message may result in success.
+
+Example:
+```motoko
+import { message; isRetryPossible } "mo:base/Error";
+import { print } "mo:base/Debug";
+
+try await (with timeout = 3) Actor.call(arg)
+catch e { if (isRetryPossible e) print(message e) }
+```
+
